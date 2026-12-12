@@ -791,9 +791,9 @@
 
         <div class="header-right">
             <div class="social-icons">
-                <a href="#" target="_blank" title="Facebook"><i class="fab fa-facebook"></i></a>
-                <a href="#" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
-                <a href="#" target="_blank" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
                 <a href="#" title="E-Mail"><i class="fa-solid fa-envelope"></i></a>
             </div>
 
@@ -912,17 +912,17 @@
                 <div class="fact-card">
                     <div class="fact-number">>90%</div>
                     <p id="f1-text">Hydroelectric proportion of Québec's total electricity production.</p>
-                    <a href="https://www.hydroquebec.com/data/enseignants/pdf/doc-electricity-from-the-power-station-to-the-home.pdf" target="_blank" class="fact-source" id="f1-source">Source: Hydro-Québec Data</a>
+                    <a href="https://www.hydroquebec.com/data/enseignants/pdf/doc-electricity-from-the-power-station-to-the-home.pdf" target="_blank" rel="noopener" class="fact-source" id="f1-source">Source: Hydro-Québec Data</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">98%</div>
                     <p id="f2-text">Estimated proportion of privatized or inaccessible lake and river shorelines in Québec.</p>
-                    <a href="https://accesnature.ca/" target="_blank" class="fact-source" id="f2-source">Source: Alliance pour l'accès à la nature</a>
+                    <a href="https://accesnature.ca/" target="_blank" rel="noopener" class="fact-source" id="f2-source">Source: Alliance pour l'accès à la nature</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">3%</div>
                     <p id="f3-text">Of Earth's renewable freshwater reserves held across Québec's 3 million bodies of water.</p>
-                    <a href="https://www.environnement.gouv.qc.ca/eau/inter_en.htm" target="_blank" class="fact-source" id="f3-source">Source: Gov. of Québec (MELCCFP)</a>
+                    <a href="https://www.environnement.gouv.qc.ca/eau/inter_en.htm" target="_blank" rel="noopener" class="fact-source" id="f3-source">Source: Gov. of Québec (MELCCFP)</a>
                 </div>
             </div>
         </section>
@@ -1076,22 +1076,22 @@
             <h3 id="links-title"><i class="fa-solid fa-arrow-up-right-from-square"></i> Useful Links & Resources</h3>
             <ul class="useful-links-list" id="useful-links-list">
                 <li>
-                    <a href="https://fondationrivieres.org" target="_blank" id="link-1-a">
+                    <a href="https://fondationrivieres.org" target="_blank" rel="noopener" id="link-1-a">
                         <i class="fa-solid fa-water"></i> <span id="link1-text">Fondation Rivières – Official River Conservation Portal</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://accesnature.ca" target="_blank" id="link-2-a">
+                    <a href="https://accesnature.ca" target="_blank" rel="noopener" id="link-2-a">
                         <i class="fa-solid fa-tree"></i> <span id="link2-text">Alliance pour l'accès à la nature – Public Nature Access Initiative</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://livinglakescanada.ca" target="_blank" id="link-3-a">
+                    <a href="https://livinglakescanada.ca" target="_blank" rel="noopener" id="link-3-a">
                         <i class="fa-solid fa-shield-halved"></i> <span id="link3-text">Living Lakes Canada – Individual Watershed Protection & Stewardship Guide</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://www.wwf.ca" target="_blank" id="link-4-a">
+                    <a href="https://www.wwf.ca" target="_blank" rel="noopener" id="link-4-a">
                         <i class="fa-solid fa-book-open"></i> <span id="link4-text">WWF Canada – Municipal & Community River Conservation Action Plan</span>
                     </a>
                 </li>
@@ -1116,45 +1116,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([56.0, -96.0], 2);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "Canada") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var montrealIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-water"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([45.5017, -73.5673], { icon: montrealIcon })
-                        .addTo(map)
-                        .bindTooltip('<b>Rivers Conservation Quebec</b><br>Montreal & Québec Region', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
-                        .openTooltip();
-                })
-                .catch(err => console.error("Kartendaten Fehler: ", err));
-        });
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
+
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1416,7 +1429,7 @@
                 p4Title: "La Grande Descente",
                 p4Desc: "Un gran evento en kayak y canoa para concienciar sobre la salud de nuestros ríos.",
                 p5Title: "Solutions Rivières",
-                p5Desc: "Solutions naturales contra inundaciones y erosión: dar espacio al río para seguir su curso.",
+                p5Desc: "Soluciones naturales contra inundaciones y erosión: dar espacio al río para seguir su curso.",
                 actionHeading: "¿Cómo puedes actuar?",
                 microTitle: "En tu día a día",
                 mi1: "No tires aceites, químicos ni productos de limpieza fuertes al desagüe.",
@@ -1435,9 +1448,20 @@
             }
         };
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1515,7 +1539,55 @@
             document.getElementById('link4-text').innerText = t.link4Text;
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([56.0, -96.0], 2);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "Canada") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var montrealIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-water"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([45.5017, -73.5673], { icon: montrealIcon })
+                        .addTo(map)
+                        .bindTooltip('<b>Rivers Conservation Quebec</b><br>Montreal & Québec Region', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
+                        .openTooltip();
+                })
+                .catch(err => console.error("Kartendaten Fehler: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
