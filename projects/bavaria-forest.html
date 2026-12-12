@@ -687,23 +687,23 @@
     <header>
         <div class="header-left">
             <div class="logo-container">
-                <a href="index.html">
+                <a href="../index.html">
                     <img src="https://raw.githubusercontent.com/Aguatura/aguatura-website/ec84383eb713189df22b3c1b63a4ff3ad50eb385/Pics/logo/Aguatura-logo.jpg" 
                          alt="Aguatura Logo">
                 </a>
             </div>
             <nav>
-                <a href="index.html" id="nav-home">Home</a>
-                <a href="Project-Map.html" id="nav-map" class="active">Project Map</a>
-                <a href="about.html" id="nav-about">About us</a>
+                <a href="../index.html" id="nav-home">Home</a>
+                <a href="../Project-Map.html" id="nav-map" class="active">Project Map</a>
+                <a href="../about.html" id="nav-about">About us</a>
             </nav>
         </div>
 
         <div class="header-right">
             <div class="social-icons">
-                <a href="#" target="_blank" title="Facebook"><i class="fab fa-facebook"></i></a>
-                <a href="#" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
-                <a href="#" target="_blank" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
                 <a href="#" title="E-Mail"><i class="fa-solid fa-envelope"></i></a>
             </div>
 
@@ -811,12 +811,12 @@
                 <div class="fact-card">
                     <div class="fact-number">Over 30%</div>
                     <p id="f1-text">of Germany's land area is forest — about 11.5 million ha (~115,000 km²).</p>
-                    <a id="f1-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
+                    <a id="f1-link" href="https://www.bmel.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMEL – Waldzustandsbericht 2025</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">4 out of 5</div>
                     <p id="f2-text">trees in Germany show crown loss and drought stress — a visible sign of declining forest health.</p>
-                    <a id="f2-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
+                    <a id="f2-link" href="https://www.bmel.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMEL – Waldzustandsbericht 2025</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">~900,000 ha</div>
@@ -932,7 +932,7 @@
 
         <!-- EXPLORE MORE BUTTON -->
         <div class="explore-more-section">
-            <a href="Project-Map.html" class="btn-explore">
+            <a href="../Project-Map.html" class="btn-explore">
                 <i class="fa-solid fa-map-location-dot"></i> <span id="explore-btn-text">Explore more projects</span>
             </a>
         </div>
@@ -988,6 +988,7 @@
 
                 const [pathAndQuery, hash] = rawHref.split('#');
                 const [pathname, existingQuery] = pathAndQuery.split('?');
+                const cleanPath = pathname.startsWith('../') ? pathname : `../${pathname.replace(/^(\.\/)+/, '')}`;
                 const params = new URLSearchParams(existingQuery || '');
 
                 if (safeLang === 'en') {
@@ -997,7 +998,7 @@
                 }
 
                 const queryString = params.toString();
-                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+                link.setAttribute('href', `${cleanPath}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
             });
         }
 
@@ -1020,9 +1021,9 @@
                 ch4: "High vulnerability to windthrow, soil compaction, and extreme weather disturbances.",
                 factsHeading: "Key Facts",
                 f1Text: "of Germany's land area is forest — about 11.5 million ha (~115,000 km²).",
-                f1Source: "Source: BMLEH – Waldzustandsbericht",
+                f1Source: "Source: BMEL – Waldzustandsbericht",
                 f2Text: "trees in Germany show crown loss and drought stress — a visible sign of declining forest health.",
-                f2Source: "Source: BMLEH – Waldzustandsbericht",
+                f2Source: "Source: BMEL – Waldzustandsbericht",
                 f3Text: "of tree cover have been lost since 2017 (~8.5% of Germany's forest area), driven by drought, heat and bark beetle outbreaks.",
                 f3Source: "Source: DLR – Earth Observation Research",
                 pillarsHeading: "Our Approach",
@@ -1052,7 +1053,7 @@
                 links: [
                     { name: "FAO Sustainable Forest Management & Restoration Toolbox", url: "https://www.fao.org/sustainable-forest-management-toolbox/modules/forest-restoration/en", desc: "— Global guidelines, practical tools, and technical modules for restoring degraded forest ecosystems." },
                     { name: "IUFRO – International Union of Forest Research Organizations", url: "https://www.iufro.org/", desc: "— Global network for forest science, silvicultural research, and climate-adaptive forestry." },
-                    { name: "German Federal Ministry of Food and Agriculture – Forestry Funding", url: "https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Official federal guidelines and funding programs for climate-resilient forest management." }
+                    { name: "German Federal Ministry of Food and Agriculture – Forestry Funding", url: "https://www.bmel.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Official federal guidelines and funding programs for climate-resilient forest management." }
                 ],
                 exploreBtnText: "Explore more projects"
             },
@@ -1074,9 +1075,9 @@
                 ch4: "Hohe Anfälligkeit für Windwurf, Bodenverdichtung und extreme Wetterereignisse.",
                 factsHeading: "Wichtige Fakten",
                 f1Text: "von Deutschlands Landfläche ist Wald – ca. 11,5 Millionen Hektar (~115.000 km²).",
-                f1Source: "Quelle: BMLEH – Waldzustandsbericht",
+                f1Source: "Quelle: BMEL – Waldzustandsbericht",
                 f2Text: "der Bäume in Deutschland zeigen Kronenverlichtung und Dürrestress – ein sichtbares Alarmsignal.",
-                f2Source: "Quelle: BMLEH – Waldzustandsbericht",
+                f2Source: "Quelle: BMEL – Waldzustandsbericht",
                 f3Text: "an Waldfläche gingen seit 2017 verloren (~8,5 %), angetrieben durch Hitze, Dürre und Borkenkäfer.",
                 f3Source: "Quelle: DLR – Erdbeobachtungsforschung",
                 pillarsHeading: "Unser Ansatz",
@@ -1105,7 +1106,7 @@
                 linksTitle: "Nützliche Links & Ressourcen",
                 links: [
                     { name: "FAO – Werkzeugkasten für nachhaltige Waldwirtschaft", url: "https://www.fao.org/sustainable-forest-management-toolbox/modules/forest-restoration/de", desc: "— Internationale Leitlinien und Praxis-Tools zur Wiederherstellung geschädigter Waldökosysteme." },
-                    { name: "Bundesministerium für Ernährung und Landwirtschaft (BMLEH) – Forstförderung", url: "https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Offizielle Förderprogramme und Richtlinien für den klimaangepassten Waldumbau in Deutschland." },
+                    { name: "Bundesministerium für Landwirtschaft, Ernährung und Heimat (BMEL) – Forstförderung", url: "https://www.bmel.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Offizielle Förderprogramme und Richtlinien für den klimaangepassten Waldumbau in Deutschland." },
                     { name: "IUFRO – Internationaler Verband Forstlicher Forschungsanstalten", url: "https://www.iufro.org/", desc: "— Weltweites Forschungsnetzwerk für Waldwissenschaften und klimaanpassungsfähige Forstwirtschaft." }
                 ],
                 exploreBtnText: "Weitere Projekte entdecken"
@@ -1128,9 +1129,9 @@
                 ch4: "Forte vulnérabilité aux tempêtes, au compactage des sols et aux perturbations climatiques extrêmes.",
                 factsHeading: "Faits Clés",
                 f1Text: "de la superficie de l'Allemagne est couverte de forêts (~11,5 millions d'ha).",
-                f1Source: "Source : BMLEH – Rapport sur l'état des forêts",
+                f1Source: "Source : BMEL – Rapport sur l'état des forêts",
                 f2Text: "des arbres en Allemagne montrent des signes de dépérissement et de stress hydrique.",
-                f2Source: "Source : BMLEH – Rapport sur l'état des forêts",
+                f2Source: "Source : BMEL – Rapport sur l'état des forêts",
                 f3Text: "de couvert forestier perdus depuis 2017 en raison de la sécheresse et des insectes.",
                 f3Source: "Source : DLR – Recherche en observation de la Terre",
                 pillarsHeading: "Notre Approche",
@@ -1159,7 +1160,7 @@
                 linksTitle: "Liens Utiles & Ressources",
                 links: [
                     { name: "FAO – Boîte à outils pour la gestion et restauration forestière", url: "https://www.fao.org/sustainable-forest-management-toolbox/modules/forest-restoration/fr", desc: "— Directives mondiales et modules techniques pour restaurer les écosystèmes forestiers." },
-                    { name: "Ministère fédéral allemand de l'Alimentation et de l'Agriculture – Aides forestières", url: "https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Programmes et directives officiels pour la gestion forestière adaptée au climat." },
+                    { name: "Ministère fédéral allemand de l'Agriculture (BMEL) – Aides forestières", url: "https://www.bmel.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Programmes et directives officiels pour la gestion forestière adaptée au climat." },
                     { name: "IUFRO – Union internationale des instituts de recherches forestières", url: "https://www.iufro.org/", desc: "— Réseau mondial de recherche pour la science forestière et la sylviculture adaptative." }
                 ],
                 exploreBtnText: "Découvrir plus de projets"
@@ -1182,9 +1183,9 @@
                 ch4: "Alta vulnerabilidad a la dacha por viento, compactación del suelo y eventos climáticos extremos.",
                 factsHeading: "Datos Clave",
                 f1Text: "del territorio de Alemania es bosque (~11.5 millones de ha).",
-                f1Source: "Fuente: BMLEH – Informe sobre el estado de los bosques",
+                f1Source: "Fuente: BMEL – Informe sobre el estado de los bosques",
                 f2Text: "de los árboles en Alemania muestran pérdida de copa y estrés por sequía visible.",
-                f2Source: "Fuente: BMLEH – Informe sobre el estado de los bosques",
+                f2Source: "Fuente: BMEL – Informe sobre el estado de los bosques",
                 f3Text: "de superficie forestal se han perdido desde 2017 debido a la sequía, el calor y las plagas.",
                 f3Source: "Fuente: DLR – Investigación en Observación de la Tierra",
                 pillarsHeading: "Nuestro Enfoque",
@@ -1213,7 +1214,7 @@
                 linksTitle: "Enlaces Útiles y Recursos",
                 links: [
                     { name: "FAO – Caja de Herramientas para la Gestión y Restauración Forestal", url: "https://www.fao.org/sustainable-forest-management-toolbox/modules/forest-restoration/es", desc: "— Guías internacionales y módulos técnicos para restaurar ecosistemas forestales degradados." },
-                    { name: "Ministerio Federal de Alimentación y Agricultura de Alemania – Ayudas Forestales", url: "https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Programas oficiales y directrices de financiación para la gestión forestal adaptada al clima." },
+                    { name: "Ministerio Federal de Agricultura de Alemania (BMEL) – Ayudas Forestales", url: "https://www.bmel.de/DE/themen/wald/wald-in-deutschland/forst-foerderung.html", desc: "— Programas oficiales y directrices de financiación para la gestión forestal adaptada al clima." },
                     { name: "IUFRO – Unión Internacional de Organizaciones de Investigación Forestal", url: "https://www.iufro.org/", desc: "— Red global de investigación científica forestal y silvicultura adaptativa." }
                 ],
                 exploreBtnText: "Explorar más proyectos"
