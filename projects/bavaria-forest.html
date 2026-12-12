@@ -811,17 +811,17 @@
                 <div class="fact-card">
                     <div class="fact-number">Over 30%</div>
                     <p id="f1-text">of Germany's land area is forest — about 11.5 million ha (~115,000 km²).</p>
-                    <a id="f1-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
+                    <a id="f1-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">4 out of 5</div>
                     <p id="f2-text">trees in Germany show crown loss and drought stress — a visible sign of declining forest health.</p>
-                    <a id="f2-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
+                    <a id="f2-link" href="https://www.bmleh.de/DE/themen/wald/wald-in-deutschland/waldzustandserhebung.html" target="_blank" rel="noopener" class="fact-source">Source: BMLEH – Waldzustandsbericht 2025</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">~900,000 ha</div>
                     <p id="f3-text">of tree cover have been lost since 2017 (~8.5% of Germany's forest area), driven by drought, heat and bark beetle outbreaks.</p>
-                    <a id="f3-link" href="https://elib.dlr.de/219249/" target="_blank" class="fact-source">Source: DLR – Earth Observation Research, 2025</a>
+                    <a id="f3-link" href="https://elib.dlr.de/219249/" target="_blank" rel="noopener" class="fact-source">Source: DLR – Earth Observation Research, 2025</a>
                 </div>
             </div>
         </section>
@@ -948,47 +948,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([51.1657, 10.4515], 5.2);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "Germany") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var pirkIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-tree"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([49.635, 12.117], { icon: pirkIcon })
-                        .addTo(map)
-                        .bindTooltip('<b>Forest Restoration Pirk</b><br>Germany', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
-                        .openTooltip();
-                })
-                .catch(err => console.error("Map data error: ", err));
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
 
-            updateLocalizedLinks('en');
-        });
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1194,7 +1205,7 @@
                 mi1: "Consultar a las autoridades forestales: Contacte a su oficina regional para asesoramiento profesional.",
                 mi2: "Promover la regeneración natural: Permita la sucesión natural y mantenga madera muerta en terrenos privados.",
                 mi3: "Plantación selectiva de especies diversas y resilientes para asegurar el futuro de los rodales.",
-                mi4: "Cosecha selectiva y sostenible: Equilibre la autosufficiencia de madera con la protección del dosel forestal.",
+                mi4: "Cosecha selectiva y sostenible: Equilibre la autosuficiencia de madera con la protección del dosel forestal.",
                 mesoTitle: "Nivel Meso",
                 me1: "Crear o conectar propietarios y grupos forestales: Coordine la cosecha regional y comparta experiencias.",
                 me2: "Utilizar subsidios estatales: Aproveche las ayudas públicas destinadas a la conversión forestal climática.",
@@ -1210,7 +1221,8 @@
         };
 
         function updateLocalizedLinks(lang) {
-            const t = translations[lang];
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
             const container = document.getElementById('links-list-container');
             container.innerHTML = '';
             
@@ -1226,9 +1238,20 @@
             });
         }
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1283,10 +1306,58 @@
             document.getElementById('me-3').innerText = t.me3;
 
             document.getElementById('links-title').innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> ${t.linksTitle}`;
-            updateLocalizedLinks(lang);
+            updateLocalizedLinks(safeLang);
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([51.1657, 10.4515], 5.2);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "Germany") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var pirkIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-tree"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([49.635, 12.117], { icon: pirkIcon })
+                        .addTo(map)
+                        .bindTooltip('<b>Forest Restoration Pirk</b><br>Germany', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
+                        .openTooltip();
+                })
+                .catch(err => console.error("Map data error: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
