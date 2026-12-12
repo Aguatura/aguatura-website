@@ -945,47 +945,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([4.5, -73.5], 5);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "Colombia") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var routeIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-location-dot"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([4.7110, -74.0721], { icon: routeIcon }).addTo(map).bindTooltip('<b>Bogotá</b><br>Fundraising', { direction: 'top', className: 'custom-tooltip' });
-                    L.marker([6.2442, -75.5812], { icon: routeIcon }).addTo(map).bindTooltip('<b>Medellín</b><br>Partnerships', { direction: 'top', className: 'custom-tooltip' });
-                    L.marker([4.5322, -73.7431], { icon: routeIcon }).addTo(map).bindTooltip('<b>Chingaza</b><br>Water', { direction: 'top', className: 'custom-tooltip' });
-                    L.marker([4.6375, -75.5703], { icon: routeIcon }).addTo(map).bindTooltip('<b>Salento</b><br>Coffee & Bees', { direction: 'top', className: 'custom-tooltip' });
-                })
-                .catch(err => console.error("Kartendaten Fehler: ", err));
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
 
-            updateLocalizedLinks('en');
-        });
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1203,7 +1214,8 @@
         };
 
         function updateLocalizedLinks(lang) {
-            const t = translations[lang];
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
             const container = document.getElementById('links-list-container');
             container.innerHTML = '';
             
@@ -1219,9 +1231,20 @@
             });
         }
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1277,10 +1300,58 @@
             document.getElementById('me-3').innerText = t.me3;
 
             document.getElementById('links-title').innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> ${t.linksTitle}`;
-            updateLocalizedLinks(lang);
+            updateLocalizedLinks(safeLang);
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([4.5, -73.5], 5);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "Colombia") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var routeIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-location-dot"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([4.7110, -74.0721], { icon: routeIcon }).addTo(map).bindTooltip('<b>Bogotá</b><br>Fundraising', { direction: 'top', className: 'custom-tooltip' });
+                    L.marker([6.2442, -75.5812], { icon: routeIcon }).addTo(map).bindTooltip('<b>Medellín</b><br>Partnerships', { direction: 'top', className: 'custom-tooltip' });
+                    L.marker([4.5322, -73.7431], { icon: routeIcon }).addTo(map).bindTooltip('<b>Chingaza</b><br>Water', { direction: 'top', className: 'custom-tooltip' });
+                    L.marker([4.6375, -75.5703], { icon: routeIcon }).addTo(map).bindTooltip('<b>Salento</b><br>Coffee & Bees', { direction: 'top', className: 'custom-tooltip' });
+                })
+                .catch(err => console.error("Kartendaten Fehler: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
