@@ -485,6 +485,9 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
+
         const translations = {
             en: {
                 navHome: "Home",
@@ -740,6 +743,27 @@
         let selectedLayer = null;
         let lastClickedCountry = null;
         let mapMarkers = [];
+        let geojson;
+
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
+
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
 
         const bounds = L.latLngBounds(L.latLng(-60, -170), L.latLng(72, 170));
 
@@ -777,7 +801,7 @@
             [45.1500, 29.6500]  // Schwarzes Meer
         ];
 
-        let danubePolyline = L.polyline(danubeCoords, {
+        const danubePolyline = L.polyline(danubeCoords, {
             color: '#1E3A8A',
             weight: 4,
             opacity: 0.9,
@@ -880,17 +904,17 @@
             const countryKey = feature.properties.name || feature.properties.ADMIN;
 
             layer.on({
-                mouseover: function (e) {
+                mouseover: function () {
                     if (layer !== selectedLayer && isCountryMatchingFilters(countryKey)) {
                         layer.setStyle({ fillOpacity: 0.9 });
                     }
                 },
-                mouseout: function (e) {
-                    if (layer !== selectedLayer) {
+                mouseout: function () {
+                    if (layer !== selectedLayer && geojson) {
                         geojson.resetStyle(layer);
                     }
                 },
-                click: function (e) {
+                click: function () {
                     lastClickedCountry = countryKey;
                     updateInfoBoxForCountry(countryKey);
                 }
@@ -898,7 +922,7 @@
         }
 
         function applyFilters() {
-            if (selectedLayer) {
+            if (geojson && selectedLayer) {
                 geojson.resetStyle(selectedLayer);
                 selectedLayer = null;
             }
@@ -914,7 +938,7 @@
             document.getElementById('filter-country-input').value = '';
             document.getElementById('filter-topic').value = 'all';
             
-            if (selectedLayer) {
+            if (geojson && selectedLayer) {
                 geojson.resetStyle(selectedLayer);
                 selectedLayer = null;
             }
@@ -937,7 +961,7 @@
             const selectedCountry = getSelectedCountryValue();
             const selectedTopic = document.getElementById('filter-topic').value;
 
-            let matchingProjects = projectsList.filter(proj => {
+            const matchingProjects = projectsList.filter(proj => {
                 const matchCountry = (!selectedCountry || selectedCountry === 'All Countries' || proj.countryKeys.some(k => k.toLowerCase().includes(selectedCountry.toLowerCase())) || proj.countryName.toLowerCase().includes(selectedCountry.toLowerCase()));
                 const matchTopic = (selectedTopic === 'all' || proj.tags.includes(selectedTopic) || proj.topic === selectedTopic);
                 return matchCountry && matchTopic;
@@ -1021,25 +1045,27 @@
         }
 
         function updateInfoBoxForCountry(countryKey) {
-            if (selectedLayer) {
+            if (geojson && selectedLayer) {
                 geojson.resetStyle(selectedLayer);
             }
 
-            geojson.eachLayer(function(layer) {
-                if ((layer.feature.properties.name || layer.feature.properties.ADMIN) === countryKey) {
-                    selectedLayer = layer;
-                    layer.setStyle({
-                        fillColor: '#1E3A8A',
-                        fillOpacity: 0.9,
-                        weight: 0,
-                        color: 'transparent'
-                    });
-                }
-            });
+            if (geojson) {
+                geojson.eachLayer(function(layer) {
+                    if ((layer.feature.properties.name || layer.feature.properties.ADMIN) === countryKey) {
+                        selectedLayer = layer;
+                        layer.setStyle({
+                            fillColor: '#1E3A8A',
+                            fillOpacity: 0.9,
+                            weight: 0,
+                            color: 'transparent'
+                        });
+                    }
+                });
+            }
 
             const t = translations[currentLang];
             const countryProjectsFound = getProjectsForCountry(countryKey).sort((a, b) => b.sortOrder - a.sortOrder);
-            const localizedName = countryNames[countryKey] ? countryNames[countryKey][currentLang] : countryKey;
+            const localizedName = (countryNames[countryKey] && countryNames[countryKey][currentLang]) || countryKey;
             const contentContainer = document.getElementById('project-content');
             
             if (countryProjectsFound.length > 0) {
@@ -1075,7 +1101,7 @@
                         <p>🌱 ${t.ctaText} <a href="mailto:aguatura.ngo@gmail.com">${t.ctaLink}</a>!</p>
                     </div>
                     <div style="margin-top: 20px;">
-                        <button onclick="renderFilteredProjects(); if(selectedLayer) { geojson.resetStyle(selectedLayer); selectedLayer=null; }" style="background:none; border:none; color:var(--primary-dark); font-weight:600; cursor:pointer;">${t.backToList}</button>
+                        <button onclick="renderFilteredProjects(); if(geojson && selectedLayer) { geojson.resetStyle(selectedLayer); selectedLayer=null; }" style="background:none; border:none; color:var(--primary-dark); font-weight:600; cursor:pointer;">${t.backToList}</button>
                     </div>
                 `;
 
@@ -1089,7 +1115,7 @@
                         <p>🌱 ${t.ctaText} <a href="mailto:aguatura.ngo@gmail.com">${t.ctaLink}</a>!</p>
                     </div>
                     <div style="margin-top: 15px;">
-                        <button onclick="renderFilteredProjects(); if(selectedLayer) { geojson.resetStyle(selectedLayer); selectedLayer=null; }" style="background:none; border:none; color:var(--primary-dark); font-weight:600; cursor:pointer;">${t.backToList}</button>
+                        <button onclick="renderFilteredProjects(); if(geojson && selectedLayer) { geojson.resetStyle(selectedLayer); selectedLayer=null; }" style="background:none; border:none; color:var(--primary-dark); font-weight:600; cursor:pointer;">${t.backToList}</button>
                     </div>
                 `;
             }
@@ -1100,20 +1126,48 @@
         function updateInternalLinks(lang) {
             const links = document.querySelectorAll('a[href]');
             links.forEach(link => {
-                const href = link.getAttribute('href');
-                if (href && !href.startsWith('#') && !href.startsWith('mailto:') && !href.startsWith('http')) {
-                    const cleanHref = href.split('?')[0];
-                    link.setAttribute('href', cleanHref + '?lang=' + lang);
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
                 }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (lang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', lang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
             });
         }
 
-        function changeLanguage(lang) {
-            currentLang = lang;
-            localStorage.setItem('aguatura_lang', lang);
-            const t = translations[lang];
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            currentLang = safeLang;
 
-            document.documentElement.lang = lang;
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            const t = translations[safeLang];
+            document.documentElement.lang = safeLang;
+
+            const langSelect = document.getElementById('language-select');
+            if (langSelect && langSelect.value !== safeLang) {
+                langSelect.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1134,24 +1188,19 @@
                 renderFilteredProjects();
             }
 
-            updateInternalLinks(lang);
+            updateInternalLinks(safeLang);
         }
 
         // Beim Laden der Seite Sprache aus URL oder localStorage setzen
         document.addEventListener("DOMContentLoaded", function() {
             const urlParams = new URLSearchParams(window.location.search);
             const urlLang = urlParams.get('lang');
-            const savedLang = urlLang || localStorage.getItem('aguatura_lang') || 'en';
-            
-            const langSelect = document.getElementById('language-select');
-            if (langSelect) {
-                langSelect.value = savedLang;
-            }
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
 
-            changeLanguage(savedLang);
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
         });
 
-        let geojson;
         fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
             .then(response => response.json())
             .then(data => {
@@ -1161,7 +1210,6 @@
                 }).addTo(map);
                 
                 renderCityMarkers();
-                renderFilteredProjects();
             });
     </script>
 </body>
