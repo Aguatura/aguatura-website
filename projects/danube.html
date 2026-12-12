@@ -776,17 +776,17 @@
                 <div class="fact-card">
                     <div class="fact-number">5,000+</div>
                     <p id="f1-text">animal species are native to the diverse Danube River basin ecosystem.</p>
-                    <a href="https://www.icpdr.org" target="_blank" class="fact-source" id="f1-source">Source: ICPDR</a>
+                    <a href="https://www.icpdr.org" target="_blank" rel="noopener" class="fact-source" id="f1-source">Source: ICPDR</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">80%</div>
                     <p id="f2-text">of the Danube's original floodplains and wetlands have been lost over the last 150 years.</p>
-                    <a href="https://www.wwf.at" target="_blank" class="fact-source" id="f2-source">Source: WWF</a>
+                    <a href="https://www.wwf.at" target="_blank" rel="noopener" class="fact-source" id="f2-source">Source: WWF</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">2,000+</div>
                     <p id="f3-text">plant species make the Danube basin one of Europe's vital biodiversity hotspots.</p>
-                    <a href="https://www.icpdr.org" target="_blank" class="fact-source" id="f3-source">Source: ICPDR</a>
+                    <a href="https://www.icpdr.org" target="_blank" rel="noopener" class="fact-source" id="f3-source">Source: ICPDR</a>
                 </div>
             </div>
         </section>
@@ -887,70 +887,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([45.0, 24.0], 4);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (["Hungary", "Serbia", "Republic of Serbia", "Croatia", "Bulgaria", "Romania"].includes(countryName)) {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var danubeCoordinates = [
-                        [47.4979, 19.0402], // Budapest
-                        [47.0125, 18.9321],
-                        [46.1823, 18.9555],
-                        [45.5511, 19.6521],
-                        [45.2551, 19.8452],
-                        [44.8205, 20.2801],
-                        [44.8125, 20.4612],
-                        [44.6512, 20.9234],
-                        [44.6644, 21.3411],
-                        [44.5789, 22.0123],
-                        [44.4123, 22.5312],
-                        [43.8567, 23.9789],
-                        [43.7543, 25.9612],
-                        [44.1823, 27.2891],
-                        [45.1667, 28.8000]  // Tulcea / Delta
-                    ];
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.polyline(danubeCoordinates, {
-                        color: '#1B4D3E', 
-                        weight: 4,
-                        opacity: 0.85,
-                        dashArray: '6, 4'
-                    }).addTo(map);
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
 
-                    var routeIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-water"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
 
-                    L.marker([47.4979, 19.0402], { icon: routeIcon }).addTo(map).bindTooltip('<b>Budapest</b><br>Start', { direction: 'top', className: 'custom-tooltip' });
-                    L.marker([45.1667, 28.8000], { icon: routeIcon }).addTo(map).bindTooltip('<b>Tulcea</b><br>Delta', { direction: 'top', className: 'custom-tooltip' });
-                })
-                .catch(err => console.error("Map data error: ", err));
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
 
-            updateLocalizedLinks('en');
-        });
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1121,9 +1109,9 @@
                 mi2: "No dejar rastro: Recoge todos los residuos y protege las zonas ribereñas.",
                 mi3: "Consumo consciente: Conserva y filtra agua de forma responsable.",
                 mesoTitle: "Nivel Meso",
-                mi1: "Apoyar comunidades locales: Alojamientos familiares y mercados de ribera.",
-                mi2: "Conservación del agua: Apoya grupos de cuencas y limpiezas fluviales.",
-                mi3: "Educación ambiental: Concientiza sobre la protección de humedales.",
+                me1: "Apoyar comunidades locales: Alojamientos familiares y mercados de ribera.",
+                me2: "Conservación del agua: Apoya grupos de cuencas y limpiezas fluviales.",
+                me3: "Educación ambiental: Concientiza sobre la protección de humedales.",
                 linksTitle: "Enlaces Útiles y Recursos",
                 links: [
                     { name: "ICPDR – Comisión Internacional para la Protección del Río Danubio", url: "https://www.icpdr.org", desc: "— Plataforma de cooperación oficial para la gestión sostenible de la cuenca." },
@@ -1134,7 +1122,8 @@
         };
 
         function updateLocalizedLinks(lang) {
-            const t = translations[lang];
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
             const container = document.getElementById('links-list-container');
             container.innerHTML = '';
             
@@ -1150,9 +1139,20 @@
             });
         }
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1197,10 +1197,81 @@
             document.getElementById('me-3').innerText = t.me3;
 
             document.getElementById('links-title').innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> ${t.linksTitle}`;
-            updateLocalizedLinks(lang);
+            updateLocalizedLinks(safeLang);
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([45.0, 24.0], 4);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (["Hungary", "Serbia", "Republic of Serbia", "Croatia", "Bulgaria", "Romania"].includes(countryName)) {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var danubeCoordinates = [
+                        [47.4979, 19.0402], // Budapest
+                        [47.0125, 18.9321],
+                        [46.1823, 18.9555],
+                        [45.5511, 19.6521],
+                        [45.2551, 19.8452],
+                        [44.8205, 20.2801],
+                        [44.8125, 20.4612],
+                        [44.6512, 20.9234],
+                        [44.6644, 21.3411],
+                        [44.5789, 22.0123],
+                        [44.4123, 22.5312],
+                        [43.8567, 23.9789],
+                        [43.7543, 25.9612],
+                        [44.1823, 27.2891],
+                        [45.1667, 28.8000]  // Tulcea / Delta
+                    ];
+
+                    L.polyline(danubeCoordinates, {
+                        color: '#1B4D3E', 
+                        weight: 4,
+                        opacity: 0.85,
+                        dashArray: '6, 4'
+                    }).addTo(map);
+
+                    var routeIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-water"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([47.4979, 19.0402], { icon: routeIcon }).addTo(map).bindTooltip('<b>Budapest</b><br>Start', { direction: 'top', className: 'custom-tooltip' });
+                    L.marker([45.1667, 28.8000], { icon: routeIcon }).addTo(map).bindTooltip('<b>Tulcea</b><br>Delta', { direction: 'top', className: 'custom-tooltip' });
+                })
+                .catch(err => console.error("Map data error: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
