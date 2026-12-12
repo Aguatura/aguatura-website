@@ -996,17 +996,17 @@
                 <div class="fact-card">
                     <div class="fact-number">33.5 Hectares</div>
                     <p id="f1-text">Of botanical collections, labs, and lush tropical landscapes in Miami (83 acres).</p>
-                    <a href="https://fairchildgarden.org/" target="_blank" class="fact-source" id="f1-source">Source: Fairchild Tropical Botanic Garden</a>
+                    <a href="https://fairchildgarden.org/" target="_blank" rel="noopener" class="fact-source" id="f1-source">Source: Fairchild Tropical Botanic Garden</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">3,000+</div>
                     <p id="f2-text">Native & exotic plant species protected in South Florida's biodiversity sanctuary.</p>
-                    <a href="https://fairchildgarden.org/science-conservation/" target="_blank" class="fact-source" id="f2-source">Source: Fairchild Science & Conservation</a>
+                    <a href="https://fairchildgarden.org/science-conservation/" target="_blank" rel="noopener" class="fact-source" id="f2-source">Source: Fairchild Science & Conservation</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">3,000+</div>
                     <p id="f3-text">Botanical gardens and arboreta forming a worldwide network for plant preservation.</p>
-                    <a href="https://www.bgci.org" target="_blank" class="fact-source" id="f3-source">Source: Botanic Gardens Conservation International (BGCI)</a>
+                    <a href="https://www.bgci.org" target="_blank" rel="noopener" class="fact-source" id="f3-source">Source: Botanic Gardens Conservation International (BGCI)</a>
                 </div>
             </div>
         </section>
@@ -1191,27 +1191,27 @@
             <h3 id="links-title"><i class="fa-solid fa-arrow-up-right-from-square"></i> Useful Links & Resources</h3>
             <ul class="useful-links-list" id="useful-links-list">
                 <li>
-                    <a href="https://fairchildgarden.org" target="_blank" id="link-1-a">
+                    <a href="https://fairchildgarden.org" target="_blank" rel="noopener" id="link-1-a">
                         <i class="fa-solid fa-seedling"></i> <span id="link1-text">Fairchild Tropical Botanic Garden – Official Website</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://fairchildgarden.org/million-orchid-project/" target="_blank" id="link-2-a">
+                    <a href="https://fairchildgarden.org/million-orchid-project/" target="_blank" rel="noopener" id="link-2-a">
                         <i class="fa-solid fa-tree"></i> <span id="link2-text">The Million Orchid Project – Urban Restoration</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://fairchildgarden.org/science-conservation/growing-beyond-earth/" target="_blank" id="link-3-a">
+                    <a href="https://fairchildgarden.org/science-conservation/growing-beyond-earth/" target="_blank" rel="noopener" id="link-3-a">
                         <i class="fa-solid fa-rocket"></i> <span id="link3-text">Growing Beyond Earth – NASA Partnership</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://www.bgci.org" target="_blank" id="link-4-a">
+                    <a href="https://www.bgci.org" target="_blank" rel="noopener" id="link-4-a">
                         <i class="fa-solid fa-globe"></i> <span id="link4-text">Botanic Gardens Conservation International (BGCI) – Global Network</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://www.laurenshapirostudio.com/garden-portals" target="_blank" id="link-5-a">
+                    <a href="https://www.laurenshapirostudio.com/garden-portals" target="_blank" rel="noopener" id="link5-a">
                         <i class="fa-solid fa-palette"></i> <span id="link5-text">Lauren Shapiro Studio – Garden Portals Artwork</span>
                     </a>
                 </li>
@@ -1236,45 +1236,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([37.0902, -95.7129], 3);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'fr', 'de', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "United States of America" || countryName === "United States") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var miamiIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-seedling"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([25.6811, -80.2711], { icon: miamiIcon })
-                        .addTo(map)
-                        .bindTooltip('<b>Fairchild Tropical Botanic Garden</b><br>Miami, Florida, USA', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
-                        .openTooltip();
-                })
-                .catch(err => console.error("Map error: ", err));
-        });
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
+
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1369,7 +1382,7 @@
                 ch5: "Nécessité de renforcer l'engagement public et l'éducation scientifique pour la biodiversité.",
                 factsHeading: "Faits Clés",
                 f1Text: "De collections botaniques, de laboratoires et de paysages tropicaux luxuriants à Miami (83 acres).",
-                    f1Source: "Source : Fairchild Tropical Botanic Garden",
+                f1Source: "Source : Fairchild Tropical Botanic Garden",
                 f2Text: "Espèces de plantes indigènes et exotiques protégées dans le sanctuaire de biodiversité de Floride du Sud.",
                 f2Source: "Source : Fairchild Science & Conservation",
                 f3Text: "Jardins botaniques et arboretums formant un réseau mondial pour la préservation des plantes.",
@@ -1401,7 +1414,7 @@
                 pillarsHeading: "L'Approche Fairchild",
                 roleDesc: "En associant les missions traditionnelles des jardins botaniques à des approches pluridisciplinaires novatrices et à des partenariats multisectoriels – de la recherche spatiale de la NASA à l'art et l'éducation communautaire – Fairchild se positionne à l'avant-garde de la préservation de la biodiversité.",
                 p2Title: "Conservation des Plantes Rares",
-                p2Desc: "Propagating wild-collected species, managing seed banks, and protecting plants against invasive threats like iguanas.",
+                p2Desc: "Multiplication d'espèces sauvages, gestion de banques de graines et protection contre les espèces invasives comme les iguanes.",
                 p4Title: "Collaborations Art & Science",
                 p4Desc: "Unir des artistes comme Lauren Shapiro à des chercheurs à travers des sculptures botaniques pour renforcer la sensibilisation.",
                 p5Title: "Résilience Climatique",
@@ -1485,7 +1498,6 @@
                 mi2: "Besuchen und unterstützen Sie botanische Gärten, um den Artenschutz hautnah zu erleben und zu fördern.",
                 mi3: "Sparen Sie Wasser und reduzieren Sie den Einsatz von Chemikalien rund um das Haus.",
                 mesoTitle: "Meso-Ebene",
-                mesoTitle: "Meso-Ebene",
                 me1: "Machen Sie bei Citizen-Science-Programmen wie dem Million Orchid Project mit.",
                 me2: "Kooperieren Sie mit lokalen Naturschutzgruppen und Gemeinschaftsgärten.",
                 me3: "Setzen Sie sich für den Schutz des städtischen Baumbestands und nachhaltige politische Maßnahmen ein.",
@@ -1520,7 +1532,7 @@
                 f2Text: "Especies de plantas nativas y exóticas protegidas en el santuario de biodiversidad del sur de Florida.",
                 f2Source: "Fuente: Fairchild Science & Conservation",
                 f3Text: "Jardines botánicos y arboretos que forman una red mundial para la preservación vegetal.",
-                f3Source: "Source: Botanic Gardens Conservation International (BGCI)",
+                f3Source: "Fuente: Botanic Gardens Conservation International (BGCI)",
                 nasaBlockTitle: "Alianza NASA: Laboratorios Botánicos y Agricultura Espacial",
                 nasaBlockDesc: "En una colaboración pionera con el Centro Espacial Kennedy de la NASA, Fairchild opera laboratorios especializados en botánica para evaluar especies comestibles aptas para la exploración espacial. Mediante el proyecto «Growing Beyond Earth», estudiantes evalúan cientos de variedades en cámaras de cultivo especiales. Utilizando micropropagación y simuladores de gravedad, los investigadores estudian la tolerancia al estrés para apoyar misiones a la Luna y Marte.",
                 orchidBlockTitle: "Million Orchid Project: Restauración Urbana y Ciencia Ciudadana",
@@ -1556,7 +1568,7 @@
                 actionHeading: "Cómo Actuar",
                 microTitle: "Nivel Micro",
                 mi1: "Planta especies nativas y flores amigables con los polinizadores en tu jardín o balcón.",
-                mi2: "Visita y apoya a los jardines botánicos para experimentar y promover de primera mano la conservación vegetal.",
+                mi2: "Visita y apoya a los jardines botanicos para experimentar y promover de primera mano la conservación vegetal.",
                 mi3: "Ahorra agua y reduce el uso de fertilizantes químicos en el hogar.",
                 mesoTitle: "Nivel Meso",
                 me1: "Únete a programas de ciencia ciudadana como The Million Orchid Project.",
@@ -1572,9 +1584,20 @@
             }
         };
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1668,7 +1691,55 @@
             }
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([37.0902, -95.7129], 3);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "United States of America" || countryName === "United States") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var miamiIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-seedling"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([25.6811, -80.2711], { icon: miamiIcon })
+                        .addTo(map)
+                        .bindTooltip('<b>Fairchild Tropical Botanic Garden</b><br>Miami, Florida, USA', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
+                        .openTooltip();
+                })
+                .catch(err => console.error("Map error: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
