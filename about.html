@@ -455,6 +455,9 @@
 
     <!-- SKRIPT FÜR MEHRSPRACHIGKEIT -->
     <script>
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
+
         const translations = {
             en: {
                 navHome: "Home",
@@ -531,7 +534,7 @@
                 marieRole: "Co-fondatrice",
                 marieQuote: "\"Nous avons fondé Aguatura avec la conviction que protéger notre planète est une responsabilité partagée. Les meilleures solutions naissent lorsque les personnes et les connaissances se rejoignent.\"",
                 marieCol1Title: "Parcours académique",
-                marieCol1P1: "Pendant mes études jee me suis spécialisée avec un Master en Sustainability for Business Transformation. Cette expérience m'a permis de comprendre le rôle  du secteur privé dans la transition écologique.J'ai ensuite choisi de poursuivre un Master en Gouvernance européenne et Sciences politiques, convaincue que les lois et les politiques publiques sont essentielles pour accélérer le changement. Avec Aguatura, mon ambition est de faire le lien entre ces solutions durables du terrain et les décideurs.",
+                marieCol1P1: "Pendant mes études je me suis spécialisée avec un Master en Sustainability for Business Transformation. Cette expérience m'a permis de comprendre le rôle  du secteur privé dans la transition écologique.J'ai ensuite choisi de poursuivre un Master en Gouvernance européenne et Sciences politiques, convaincue que les lois et les politiques publiques sont essentielles pour accélérer le changement. Avec Aguatura, mon ambition est de faire le lien entre ces solutions durables du terrain et les décideurs.",
                 marieCol1P2: "Cela m'a fait réaliser l'écart entre la théorie et la réalité du terrain.",
                 marieCol2Title: "Expérience professionnelle",
                 marieCol2P1: "J'ai passé plus de quatre ans à Paris et Berlin dans le secteur de l'énergie en tant que Sustainability Analyst.",
@@ -586,9 +589,58 @@
             }
         };
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
+
+        function syncInternalLinks(lang) {
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (lang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', lang);
+                }
+
+                const queryString = params.toString();
+                const updatedHref = `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`;
+                link.setAttribute('href', updatedHref);
+            });
+        }
+
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                try {
+                    localStorage.setItem(LANG_STORAGE_KEY, safeLang);
+                } catch (e) {
+                    // Ignore storage errors (e.g., restricted browser contexts)
+                }
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -621,7 +673,24 @@
             document.getElementById('johannes-col3-title').innerText = t.johannesCol3Title;
             document.getElementById('johannes-col3-p1').innerText = t.johannesCol3P1;
             document.getElementById('johannes-col3-p2').innerText = t.johannesCol3P2;
+
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const urlLang = params.get('lang');
+
+            let storedLang = null;
+            try {
+                storedLang = localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                storedLang = null;
+            }
+
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
