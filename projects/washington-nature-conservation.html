@@ -712,9 +712,9 @@
 
         <div class="header-right">
             <div class="social-icons">
-                <a href="#" target="_blank" title="Facebook"><i class="fab fa-facebook"></i></a>
-                <a href="#" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
-                <a href="#" target="_blank" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" target="_blank" rel="noopener" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
                 <a href="#" title="E-Mail"><i class="fa-solid fa-envelope"></i></a>
             </div>
 
@@ -832,7 +832,7 @@
                 <div class="pillar-card">
                     <div>
                         <h4 id="col1-title"><i class="fa-solid fa-users"></i> Inclusive Community Engagement</h4>
-                        <p id="col1-desc">Lowering financial and social barriers to membership. Transitioning from traditional top-down models to active listening partnerships with diverse local communities and neighborhood hubs across the Capital Region.</p>
+                        <p id="p1-desc">Lowering financial and social barriers to membership. Transitioning from traditional top-down models to active listening partnerships with diverse local communities and neighborhood hubs across the Capital Region.</p>
                     </div>
                     <div class="card-image-container">
                         <img src="Pics/washington-nature-forward/Alicent and us .jpg" alt="Inclusive Community Engagement D.C." onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/Aguatura/aguatura-website/main/Pics/washington-nature-forward/Alicent%20and%20us%20.jpg';">
@@ -842,7 +842,7 @@
                 <div class="pillar-card">
                     <div>
                         <h4 id="col2-title"><i class="fa-solid fa-water"></i> Watershed & Stream Restoration</h4>
-                        <p id="col2-desc">Managing stormwater runoff and restoring urban watersheds at Woodend Sanctuary and regional parks. Transforming technical engineering projects into hands-on educational opportunities for youth and volunteers.</p>
+                        <p id="p2-desc">Managing stormwater runoff and restoring urban watersheds at Woodend Sanctuary and regional parks. Transforming technical engineering projects into hands-on educational opportunities for youth and volunteers.</p>
                     </div>
                     <div class="card-image-container">
                         <img src="Pics/washington-nature-forward/Johannes in front wooden sanctuary.png" alt="Stream Restoration Woodend Sanctuary" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/Aguatura/aguatura-website/main/Pics/washington-nature-forward/Johannes%20in%20front%20wooden%20sanctuary.png';">
@@ -852,7 +852,7 @@
                 <div class="pillar-card">
                     <div>
                         <h4 id="col3-title"><i class="fa-solid fa-scale-balanced"></i> Local Advocacy & Accountability</h4>
-                        <p id="col3-desc">Pushing local county and state levels of government to enforce environmental regulations. Collaborating in strong coalitions to protect natural habitats against unchecked urban development and policy rollbacks.</p>
+                        <p id="p3-desc">Pushing local county and state levels of government to enforce environmental regulations. Collaborating in strong coalitions to protect natural habitats against unchecked urban development and policy rollbacks.</p>
                     </div>
                     <div class="card-image-container">
                         <img src="Pics/washington-nature-forward/Marie walking on a trail.png" alt="Nature Forward Trail Walk" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/Aguatura/aguatura-website/main/Pics/washington-nature-forward/Marie%20walking%20on%20a%20trail.png';">
@@ -994,47 +994,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([39.8283, -98.5795], 3);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "United States of America" || countryName === "USA") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var dcIcon = L.divIcon({
-                        className: 'custom-white-pin',
-                        html: `<i class="fa-solid fa-seedling"></i>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([38.9897, -77.0784], { icon: dcIcon })
-                        .addTo(map)
-                        .bindTooltip('<b>Capital Region Conservation</b><br>Washington D.C. Region', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
-                        .openTooltip();
-                })
-                .catch(err => console.error("Map data error: ", err));
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
 
-            updateLocalizedLinks('en');
-        });
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1212,7 +1223,8 @@
         };
 
         function updateLocalizedLinks(lang) {
-            const t = translations[lang];
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
             const container = document.getElementById('links-list-container');
             container.innerHTML = '';
             
@@ -1228,9 +1240,20 @@
             });
         }
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1263,21 +1286,69 @@
             document.getElementById('col3-title').innerHTML = `<i class="fa-solid fa-scale-balanced"></i> ${t.col3Title}`; document.getElementById('p3-desc').innerText = t.col3Desc;
 
             document.getElementById('action-heading').innerText = t.actionHeading;
-            document.getElementById('micro-title').innerHTML = `<i class="fa-solid fa-user"></i> ${t.microTitle}`;
+            document.getElementById('micro-title').innerText = t.microTitle;
             document.getElementById('mi-1').innerText = t.mi1;
             document.getElementById('mi-2').innerText = t.mi2;
             document.getElementById('mi-3').innerText = t.mi3;
 
-            document.getElementById('meso-title').innerHTML = `<i class="fa-solid fa-people-group"></i> ${t.mesoTitle}`;
+            document.getElementById('meso-title').innerText = t.mesoTitle;
             document.getElementById('me-1').innerText = t.me1;
             document.getElementById('me-2').innerText = t.me2;
             document.getElementById('me-3').innerText = t.me3;
 
             document.getElementById('links-title').innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> ${t.linksTitle}`;
-            updateLocalizedLinks(lang);
+            updateLocalizedLinks(safeLang);
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([39.8283, -98.5795], 3);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "United States of America" || countryName === "USA") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.9, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.3, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var dcIcon = L.divIcon({
+                        className: 'custom-white-pin',
+                        html: `<i class="fa-solid fa-seedling"></i>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    L.marker([38.9897, -77.0784], { icon: dcIcon })
+                        .addTo(map)
+                        .bindTooltip('<b>Capital Region Conservation</b><br>Washington D.C. Region', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
+                        .openTooltip();
+                })
+                .catch(err => console.error("Map data error: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
