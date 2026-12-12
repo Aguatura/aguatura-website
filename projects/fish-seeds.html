@@ -830,17 +830,17 @@
                 <div class="fact-card">
                     <div class="fact-number">-60%</div>
                     <p id="f1-text">Decline in active interest in nature among youth between middle school and adolescence.</p>
-                    <a href="https://www.tandfonline.com/doi/full/10.1080/00958964.2024.2364182" target="_blank" class="fact-source" id="f1-source">Source: J. Env. Education Study (2024)</a>
+                    <a href="https://www.tandfonline.com/doi/full/10.1080/00958964.2024.2364182" target="_blank" rel="noopener" class="fact-source" id="f1-source">Source: J. Env. Education Study (2024)</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">78%</div>
                     <p id="f2-text">Increase in long-term eco-friendly habits among students participating in experiential outdoor learning.</p>
-                    <a href="https://www.researchgate.net/publication/254345087" target="_blank" class="fact-source" id="f2-source">Source: Outdoor Education Research</a>
+                    <a href="https://www.researchgate.net/publication/254345087" target="_blank" rel="noopener" class="fact-source" id="f2-source">Source: Outdoor Education Research</a>
                 </div>
                 <div class="fact-card">
                     <div class="fact-number">100+</div>
                     <p id="f3-text">Countries integrating Education for Sustainable Development (ESD) frameworks into regional curricula.</p>
-                    <a href="https://en.unesco.org/themes/education-sustainable-development" target="_blank" class="fact-source" id="f3-source">Source: UNESCO ESD Initiative</a>
+                    <a href="https://en.unesco.org/themes/education-sustainable-development" target="_blank" rel="noopener" class="fact-source" id="f3-source">Source: UNESCO ESD Initiative</a>
                 </div>
             </div>
         </section>
@@ -964,22 +964,22 @@
             <h3 id="links-title"><i class="fa-solid fa-arrow-up-right-from-square"></i> Useful Links & Resources</h3>
             <ul class="useful-links-list">
                 <li>
-                    <a href="https://www.edhec.edu/en/about-us/why-edhec/sustainability" target="_blank">
+                    <a href="https://www.edhec.edu/en/about-us/why-edhec/sustainability" target="_blank" rel="noopener">
                         <i class="fa-solid fa-university"></i> <span id="link1-text">EDHEC Business School – Student Sustainability & Impact Initiatives</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://en.unesco.org/themes/education-sustainable-development" target="_blank">
+                    <a href="https://en.unesco.org/themes/education-sustainable-development" target="_blank" rel="noopener">
                         <i class="fa-solid fa-book-open"></i> <span id="link2-text">UNESCO – Education for Sustainable Development (ESD) Framework</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://naaee.org/" target="_blank">
+                    <a href="https://naaee.org/" target="_blank" rel="noopener">
                         <i class="fa-solid fa-compass"></i> <span id="link3-text">NAAEE – Guidelines & Resources for Environmental Educators</span>
                     </a>
                 </li>
                 <li>
-                    <a href="https://www.earthday.org/education-resource-library/" target="_blank">
+                    <a href="https://www.earthday.org/education-resource-library/" target="_blank" rel="noopener">
                         <i class="fa-solid fa-lightbulb"></i> <span id="link4-text">EarthDay.org – Project Toolkits & Sustainability Action Guides</span>
                     </a>
                 </li>
@@ -1004,45 +1004,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            var map = L.map('minimap', {
-                zoomControl: false,
-                dragging: false,
-                scrollWheelZoom: false,
-                doubleClickZoom: false,
-                boxZoom: false,
-                keyboard: false,
-                attributionControl: false
-            }).setView([46.2276, 2.2137], 4.2);
+        const LANG_STORAGE_KEY = 'aguatura_lang';
+        const SUPPORTED_LANGS = ['en', 'de', 'fr', 'es'];
 
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                .then(response => response.json())
-                .then(data => {
-                    L.geoJSON(data, {
-                        style: function(feature) {
-                            var countryName = feature.properties.name;
-                            if (countryName === "France") {
-                                return { fillColor: "#1B4D3E", fillOpacity: 0.85, color: "#1B4D3E", weight: 1.5 };
-                            } else {
-                                return { fillColor: "#82C3A6", fillOpacity: 0.25, color: "#FFFFFF", weight: 1 };
-                            }
-                        }
-                    }).addTo(map);
+        function normalizeLang(lang) {
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
 
-                    var fishIcon = L.divIcon({
-                        className: 'custom-fish-pin',
-                        html: `<i class="fa-solid fa-fish"></i>`,
-                        iconSize: [32, 32],
-                        iconAnchor: [16, 16]
-                    });
+        function readStoredLang() {
+            try {
+                return localStorage.getItem(LANG_STORAGE_KEY);
+            } catch (e) {
+                return null;
+            }
+        }
 
-                    L.marker([50.6927, 3.1778], { icon: fishIcon })
-                        .addTo(map)
-                        .bindTooltip('<b>Fish & Seeds</b><br>Roubaix, France', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
-                        .openTooltip();
-                })
-                .catch(err => console.error("Map data error: ", err));
-        });
+        function writeStoredLang(lang) {
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch (e) {
+                // Ignore storage errors in restricted browser contexts
+            }
+        }
+
+        function syncInternalLinks(lang) {
+            const safeLang = normalizeLang(lang);
+            document.querySelectorAll('a[href]').forEach((link) => {
+                const rawHref = link.getAttribute('href');
+                if (
+                    !rawHref ||
+                    rawHref.startsWith('#') ||
+                    rawHref.startsWith('mailto:') ||
+                    rawHref.startsWith('tel:') ||
+                    rawHref.startsWith('javascript:') ||
+                    /^https?:\/\//i.test(rawHref)
+                ) {
+                    return;
+                }
+
+                const [pathAndQuery, hash] = rawHref.split('#');
+                const [pathname, existingQuery] = pathAndQuery.split('?');
+                const params = new URLSearchParams(existingQuery || '');
+
+                if (safeLang === 'en') {
+                    params.delete('lang');
+                } else {
+                    params.set('lang', safeLang);
+                }
+
+                const queryString = params.toString();
+                link.setAttribute('href', `${pathname}${queryString ? `?${queryString}` : ''}${hash ? `#${hash}` : ''}`);
+            });
+        }
 
         const translations = {
             en: {
@@ -1251,9 +1264,20 @@
             }
         };
 
-        function changeLanguage(lang) {
-            const t = translations[lang];
-            document.documentElement.lang = lang;
+        function changeLanguage(lang, options = { persist: true }) {
+            const safeLang = normalizeLang(lang);
+            const t = translations[safeLang];
+
+            if (options.persist) {
+                writeStoredLang(safeLang);
+            }
+
+            document.documentElement.lang = safeLang;
+
+            const selectEl = document.getElementById('language-select');
+            if (selectEl && selectEl.value !== safeLang) {
+                selectEl.value = safeLang;
+            }
 
             document.getElementById('nav-home').innerText = t.navHome;
             document.getElementById('nav-map').innerText = t.navMap;
@@ -1314,7 +1338,55 @@
             document.getElementById('link4-text').innerText = t.link4Text;
 
             document.getElementById('explore-btn-text').innerText = t.exploreBtnText;
+            syncInternalLinks(safeLang);
         }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('minimap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false,
+                keyboard: false,
+                attributionControl: false
+            }).setView([46.2276, 2.2137], 4.2);
+
+            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                .then(response => response.json())
+                .then(data => {
+                    L.geoJSON(data, {
+                        style: function(feature) {
+                            var countryName = feature.properties.name;
+                            if (countryName === "France") {
+                                return { fillColor: "#1B4D3E", fillOpacity: 0.85, color: "#1B4D3E", weight: 1.5 };
+                            } else {
+                                return { fillColor: "#82C3A6", fillOpacity: 0.25, color: "#FFFFFF", weight: 1 };
+                            }
+                        }
+                    }).addTo(map);
+
+                    var fishIcon = L.divIcon({
+                        className: 'custom-fish-pin',
+                        html: `<i class="fa-solid fa-fish"></i>`,
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16]
+                    });
+
+                    L.marker([50.6927, 3.1778], { icon: fishIcon })
+                        .addTo(map)
+                        .bindTooltip('<b>Fish & Seeds</b><br>Roubaix, France', { direction: 'top', className: 'custom-tooltip', offset: [0, -10] })
+                        .openTooltip();
+                })
+                .catch(err => console.error("Map data error: ", err));
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            const storedLang = readStoredLang();
+            const initialLang = normalizeLang(urlLang || storedLang || 'en');
+
+            changeLanguage(initialLang, { persist: Boolean(urlLang || storedLang) });
+        });
     </script>
 </body>
 </html>
